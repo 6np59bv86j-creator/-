@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>완충 용액 실험실</title>
+    <!-- Google Fonts: Orbitron (디지털 계측기), Outfit (텍스트용) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 상단 네비게이션 및 헤더 -->
+        <header>
+            <div class="logo">
+                <h1>완충 용액 실험실 <span class="subtitle">Buffer Solution Lab</span></h1>
+            </div>
+            <div class="stage-selector-container">
+                <button class="btn-stage active" id="btn-stage-1" onclick="changeStage(1)">스테이지 1</button>
+                <button class="btn-stage" id="btn-stage-2" onclick="changeStage(2)">스테이지 2</button>
+                <button class="btn-stage" id="btn-stage-3" onclick="changeStage(3)">스테이지 3</button>
+            </div>
+        </header>
+
+        <!-- 메인 제어 및 실험실 영역 -->
+        <main class="grid-layout">
+            
+            <!-- 왼쪽: 농도 제어 패널 -->
+            <section class="panel" id="control-panel">
+                <div class="panel-header">
+                    <h2>시약 농도 조절</h2>
+                </div>
+                <div class="panel-content">
+                    <!-- 아세트산 [HA] 조절 -->
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="compound-name">아세트산 <span class="formula">[HA]</span></span>
+                            <span class="compound-value" id="val-ha">0.10 M</span>
+                        </div>
+                        <input type="range" id="slide-ha" min="0.01" max="1.00" step="0.01" value="0.10">
+                        <div class="range-labels">
+                            <span>0.01 M</span>
+                            <span>0.50 M</span>
+                            <span>1.00 M</span>
+                        </div>
+                    </div>
+
+                    <!-- 아세트산 이온 [A-] 조절 -->
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="compound-name">아세트산 이온 <span class="formula">[A⁻]</span></span>
+                            <span class="compound-value" id="val-a">0.10 M</span>
+                        </div>
+                        <input type="range" id="slide-a" min="0.01" max="1.00" step="0.01" value="0.10">
+                        <div class="range-labels">
+                            <span>0.01 M</span>
+                            <span>0.50 M</span>
+                            <span>1.00 M</span>
+                        </div>
+                    </div>
+
+                    <!-- 안내 카드 -->
+                    <div class="info-card">
+                        <h3>완충 용액 정보</h3>
+                        <p id="stage-hint">아세트산(HA)과 아세트산 이온(A⁻)의 농도 비율을 조절하여 용액의 초기 pH를 설정하십시오. 시스템의 pKₐ 기준값은 4.76입니다.</p>
+                    </div>
+
+                    <!-- 초기화 버튼 (테슬라 보조 CTA 스타일) -->
+                    <button class="btn-action btn-reset" id="btn-reset" onclick="resetExperiment()">
+                        용액 초기화
+                    </button>
+                </div>
+            </section>
+
+            <!-- 중앙: 수용액 비커 시뮬레이션 및 pH 게이지 -->
+            <section class="panel visual-panel" id="display-panel">
+                <div class="panel-header">
+                    <h2>실시간 평형 상태</h2>
+                </div>
+                <div class="visual-container">
+                    <!-- pH 계측 장치 -->
+                    <div class="ph-meter-card">
+                        <div class="ph-gauge-wrapper">
+                            <svg class="gauge-svg" viewBox="0 0 200 120">
+                                <!-- 아날로그 눈금선 -->
+                                <path d="M 25 100 A 75 75 0 0 1 175 100" fill="none" stroke="#EEEEEE" stroke-width="6" stroke-linecap="round"/>
+                                <path id="gauge-fill" d="M 25 100 A 75 75 0 0 1 175 100" fill="none" stroke="#3E6AE1" stroke-width="6" stroke-linecap="round" stroke-dasharray="235.6" stroke-dashoffset="235.6"/>
+                                <!-- 바늘 -->
+                                <line id="gauge-needle" x1="100" y1="100" x2="100" y2="35" stroke="#171A20" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 100 100)"/>
+                                <circle cx="100" cy="100" r="5" fill="#171A20"/>
+                                <!-- 눈금 라벨 -->
+                                <text x="18" y="115" class="gauge-label">pH 0</text>
+                                <text x="100" y="22" class="gauge-label text-center">pH 7</text>
+                                <text x="182" y="115" class="gauge-label text-right">pH 14</text>
+                            </svg>
+                        </div>
+                        <div class="ph-digital-display">
+                            <div class="ph-label">현재 산도 (pH)</div>
+                            <div class="ph-number" id="ph-val">4.76</div>
+                        </div>
+                    </div>
+
+                    <!-- 용액 플라스크 시뮬레이터 -->
+                    <div class="flask-wrapper">
+                        <!-- 주입 노즐 -->
+                        <div class="injector-nozzle" id="injector-nozzle">
+                            <div class="drip" id="liquid-drip"></div>
+                        </div>
+                        <!-- Canvas -->
+                        <canvas id="flask-canvas" width="280" height="280"></canvas>
+                        <!-- 상태 표시 -->
+                        <div class="solution-label" id="solution-status-label">수용액 상태</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 오른쪽: 미션 현황 및 이온 분석 차트 -->
+            <section class="panel" id="mission-panel">
+                <div class="panel-header">
+                    <h2>평가 및 성분 비율</h2>
+                </div>
+                <div class="panel-content">
+                    
+                    <!-- 미션 설명 카드 -->
+                    <div class="mission-card">
+                        <div class="mission-status-badge" id="mission-badge">STAGE 1 진행 중</div>
+                        <h3 id="mission-title">목표 pH 맞추기</h3>
+                        <p id="mission-desc">아세트산과 아세트산 이온 농도를 조절하여 목표 pH 범위를 충족하십시오.</p>
+                        
+                        <div class="mission-checklist">
+                            <div class="check-item" id="check-ph-target">
+                                <span class="check-icon">--</span> <span id="check-ph-text">초기 pH를 목표 범위 내로 조절</span>
+                            </div>
+                            <div class="check-item" id="check-buffer-test" style="display: none;">
+                                <span class="check-icon">--</span> <span id="check-buffer-text">외부 화학 변화에 대한 완충 내성 검증</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 성분 분석 도넛 차트 -->
+                    <div class="chart-container">
+                        <h3>화학 종별 평형 농도 비율</h3>
+                        <div class="donut-chart-wrapper">
+                            <svg class="donut-chart" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="45" class="chart-bg" fill="none" stroke="#EEEEEE" stroke-width="10"/>
+                                <circle cx="60" cy="60" r="45" id="ring-ha" class="chart-ring" fill="none" stroke="#3E6AE1" stroke-width="10" stroke-dasharray="282.7" stroke-dashoffset="282.7"/>
+                                <circle cx="60" cy="60" r="45" id="ring-a" class="chart-ring" fill="none" stroke="#393C41" stroke-width="10" stroke-dasharray="282.7" stroke-dashoffset="282.7"/>
+                                <circle cx="60" cy="60" r="45" id="ring-h" class="chart-ring" fill="none" stroke="#5C5E62" stroke-width="10" stroke-dasharray="282.7" stroke-dashoffset="282.7"/>
+                                <circle cx="60" cy="60" r="45" id="ring-oh" class="chart-ring" fill="none" stroke="#D0D1D2" stroke-width="10" stroke-dasharray="282.7" stroke-dashoffset="282.7"/>
+                            </svg>
+                            <div class="donut-label">
+                                <span class="label-desc">이온 비율</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 범례 (Legend) -->
+                        <div class="chart-legend">
+                            <div class="legend-item"><span class="dot ha-color"></span> 아세트산(HA)</div>
+                            <div class="legend-item"><span class="dot a-color"></span> 아세트산 이온(A⁻)</div>
+                            <div class="legend-item"><span class="dot h-color"></span> 수소 이온(H⁺)</div>
+                            <div class="legend-item"><span class="dot oh-color"></span> 수산화 이온(OH⁻)</div>
+                        </div>
+                    </div>
+
+                    <!-- 주입 제어 장치 -->
+                    <div class="injection-controls" id="injection-section" style="display: none;">
+                        <h3>외부 산/염기 투입 테스트</h3>
+                        <div class="btn-inject-group">
+                            <button class="btn-action btn-inject btn-acid" id="btn-inject-acid" onclick="injectSubstance('acid')">
+                                강산 (HCl) 주입
+                            </button>
+                            <button class="btn-action btn-inject btn-base" id="btn-inject-base" onclick="injectSubstance('base')">
+                                강염기 (NaOH) 주입
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 결과 판정 안내 -->
+                    <div class="result-message-container" id="result-container" style="display: none;">
+                        <div class="result-message success" id="result-msg">
+                            완충 작용 검증을 통과했습니다.
+                        </div>
+                        <button class="btn-action btn-next-stage" id="btn-next" onclick="nextStage()">
+                            다음 단계로 이동
+                        </button>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+        
+        <!-- 하단 정보 링크 -->
+        <footer>
+            <p>이 웹앱은 아세트산과 그 짝염기를 혼합하여 특정 pH를 만들고, 외부의 급격한 산성/염기성 투약 환경에서도 일정한 수소이온 농도를 유지하는 화학적 원리(완충 작용)를 실험하도록 설계되었습니다.</p>
+        </footer>
+    </div>
+
+    <!-- 스크립트 파일 링크 -->
+    <script src="app.js"></script>
+</body>
+</html>
